@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="dot" aria-hidden="true"></span><div><h1>Token Radar</h1><p class="sub">Every protocol that records no token, ranked by what its token would be worth</p></div></div>
+    <div class="stats" id="stats" aria-label="Board statistics"></div>
+  </div>
+</header>
+<nav class="tabs wrap" aria-label="Views">
+  <button class="tab active" data-tab="board" type="button">Board</button>
+  <button class="tab" data-tab="live" type="button">Live tokens</button>
+  <button class="tab" data-tab="method" type="button">How the value is computed</button>
+</nav>
+<main class="wrap" id="board" tabindex="-1">
+  <section id="view-board" class="view">
+    <div class="controls" role="search">
+      <input id="q" type="search" placeholder="Search a protocol…" aria-label="Search protocols" autocomplete="off">
+      <select id="cat" aria-label="Filter by category"><option value="all">All categories</option></select>
+      <select id="chain" aria-label="Filter by chain"><option value="all">All chains</option></select>
+      <select id="minTvl" aria-label="Minimum TVL">
+        <option value="0">Any TVL</option>
+        <option value="50000000">TVL $50M+</option>
+        <option value="100000000">TVL $100M+</option>
+        <option value="500000000">TVL $500M+</option>
+        <option value="1000000000">TVL $1B+</option>
+      </select>
+      <select id="sort" aria-label="Sort by">
+        <option value="implied">Sort: implied value</option>
+        <option value="tvl">Sort: TVL</option>
+        <option value="growth">Sort: 7-day growth</option>
+        <option value="age">Sort: age</option>
+        <option value="rank">Sort: rank</option>
+      </select>
+      <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="tablewrap">
+      <table id="boardTable">
+        <thead><tr>
+          <th data-k="rank">#</th><th data-k="name">Protocol</th><th data-k="category">Category</th>
+          <th data-k="chains">Chains</th><th data-k="tvl" class="num">TVL</th><th data-k="growth" class="num">7d</th>
+          <th data-k="age" class="num">Age</th><th data-k="implied" class="num">Implied value</th><th data-k="comp" class="num">Comp ×</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="note">Implied value is this entry's own claim, computed from the snapshot's figures — it is not a prediction that a token will be issued, or when. “Records no token” means the snapshot's record carries no market cap, CoinGecko id or symbol; it is not proof the protocol has no token. Value is concentrated: the top 3 rows hold 58.5% of the board's total implied value — a concentration of estimated value, not proof that only the top rows are worth tracking.</p>
+  </section>
+  <section id="view-live" class="view" hidden>
+    <h2>Live tokens — what the market already pays</h2>
+    <p class="lede">These protocols already have a token trading, so the board shows the market's own value for them instead of a model's. Their market-cap-to-TVL ratios are the comps the board's implied values are built from.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">MCap / TVL</th><th class="num">7d</th></tr></thead>
+      <tbody id="liveRows"></tbody>
+    </table></div>
+  </section>
+  <section id="view-method" class="view" hidden>
+    <h2>How the value is computed</h2>
+    <p class="lede">The model, radar-2, is derived from the snapshot alone. Nothing is hard-coded by name.</p>
+    <ol class="formula">
+      <li><b>Comps.</b> For each category, the median market-cap-to-TVL ratio of its protocols that already have a token, shrunk toward the global median (0.21) with a prior weight of 3 names, clamped to 0.05–1.00.</li>
+      <li><b>Base.</b> TVL × the category's comp multiple.</li>
+      <li><b>Growth.</b> × (1 + clamped 7-day TVL change ÷ 100 × 0.60), change clamped to −50%…+100%.</li>
+      <li><b>Maturity.</b> × (0.70 + min(age, 1095 days) ÷ 1095 × 0.30); unknown age counts as 365 days.</li>
+      <li><b>Breadth.</b> × (1 + 0.04 per extra chain, up to 5 extra chains).</li>
+    </ol>
+    <h3>Worked example — Steakhouse Financial, rank 1</h3>
+    <p class="lede">TVL $2,753,981,495 × comp ×0.9040 (1 tokenized Risk Curator, shrunk toward the global median) = $2,489,691,904 base; × growth ×0.9868 (−2.19% in 7 days) × maturity ×0.8488 (543 days listed) × breadth ×1.20 (11 chains) = $2,502,428,667. The detail view of any protocol shows the same breakdown, and the page recomputes the number from these inputs and checks it against the board.</p>
+    <h3>Comps by category</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Category</th><th class="num">Tokenized</th><th class="num">Median MCap/TVL</th><th class="num">Multiple used</th></tr></thead>
+      <tbody id="compRows"></tbody>
+    </table></div>
+    <h3>How to farm</h3>
+    <p class="lede">Every row carries six steps: a fresh wallet, the category's deposit action sized to the protocol's TVL, one qualifying action a week, a holding window sized to the protocol's age, claiming only from the protocol's own page, and a farm log. Each step states what it costs and how long it takes. Never pay to claim an airdrop.</p>
+    <p class="note">Data: a sealed snapshot of the protocols DefiLlama tracks, fetched once. The watchlist is the house's rule — TVL at or above $50M, no token recorded, not a wrapped, staked or bridged product of a token that already trades. The board covers all 40 watchlist protocols and every other rankable pre-token protocol below the floor.</p>
+  </section>
+</main>
+<aside id="drawer" class="drawer" hidden aria-label="Protocol detail"></aside>
+<footer class="wrap foot"><p id="footline"></p></footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
